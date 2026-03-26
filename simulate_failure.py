@@ -1,48 +1,50 @@
 import json
 import sqlite3
+import sys  # Required for Master Engine automation
 from datetime import datetime
 
 # ─── CONFIG ───────────────────────────────────────────────────────────────────
 DB_PATH          = "incidents.db"
 DEVICE_JSON_PATH = "device_health.json"
 
-# Which device to break and what kind of failure
+# All scenarios focus on CPU to match your Dashboard's "CPU Telemetry Feed"
 FAILURE_SCENARIOS = {
     "1": {
-        "label": "Device Unreachable (sw1 goes offline)",
+        "label": "Device Critical: sw1 unreachable (Total Network Drop)",
         "device": "sw1",
         "changes": {
             "reachabilityHealth": "UNREACHABLE",
             "overallHealth": 0,
             "cpuHealth": 0,
+            "cpuUtilization": 0.0,
             "memoryUtilizationHealth": 0.0,
         }
     },
     "2": {
-        "label": "High CPU on sw2 (CPU spike to 95%)",
+        "label": "Performance Critical: sw2 CPU Spike (95%)",
         "device": "sw2",
         "changes": {
             "cpuUtilization": 95.0,
-            "cpuUlitilization": 95.0,
             "cpuHealth": 5,
             "overallHealth": 10,
         }
     },
     "3": {
-        "label": "Interface link errors on sw3",
+        "label": "Alert: sw3 Process Loop (CPU at 88%)",
         "device": "sw3",
         "changes": {
-            "interfaceLinkErrHealth": 0,
-            "overallHealth": 10,
+            "cpuUtilization": 88.0,
+            "cpuHealth": 15,
+            "overallHealth": 20,
         }
     },
     "4": {
-        "label": "High memory on sw4 (Memory at 92%)",
+        "label": "High Load: sw4 Traffic Congestion (CPU at 92%)",
         "device": "sw4",
         "changes": {
-            "memoryUtilization": 92,
-            "memoryUtilizationHealth": 5.0,
-            "overallHealth": 10,
+            "cpuUtilization": 92.0,
+            "cpuHealth": 8,
+            "overallHealth": 12,
         }
     },
 }
@@ -83,63 +85,63 @@ def open_ticket(device_name, ip_address, raw_error_log):
 # ─── MAIN ─────────────────────────────────────────────────────────────────────
 def main():
     print("\n" + "="*55)
-    print("  FAILURE SIMULATOR")
+    print("   S.I.C.R.O. FAILURE SIMULATOR")
     print("="*55)
-    print("\nPick a failure scenario:\n")
-    for key, scenario in FAILURE_SCENARIOS.items():
-        print(f"  [{key}] {scenario['label']}")
-    print()
 
-    choice = input("Enter choice (1-4): ").strip()
+    # --- LOGIC: Check if Master Engine passed an argument ---
+    if len(sys.argv) > 1:
+        choice = sys.argv[1]
+        print(f"🤖 Automated Trigger: Choice [{choice}] detected.")
+    else:
+        # Fallback to manual menu
+        print("\nPick a failure scenario to broadcast:\n")
+        for key, scenario in FAILURE_SCENARIOS.items():
+            print(f"   [{key}] {scenario['label']}")
+        print()
+        choice = input("Enter choice (1-4): ").strip()
+
     if choice not in FAILURE_SCENARIOS:
-        print("Invalid choice. Exiting.")
+        print("❌ Invalid choice. Exiting.")
         return
 
     scenario = FAILURE_SCENARIOS[choice]
     target_device = scenario["device"]
 
-    # Load the real JSON
-    with open(DEVICE_JSON_PATH, "r") as f:
-        data = json.load(f)
+    # Load Source JSON
+    try:
+        with open(DEVICE_JSON_PATH, "r") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        print(f"❌ Error: {DEVICE_JSON_PATH} not found.")
+        return
 
     devices = data["response"]
-
-    # Find the target device and inject failure
     target = next((d for d in devices if d["name"] == target_device), None)
+    
     if not target:
-        print(f"Device {target_device} not found in JSON.")
+        print(f"❌ Device {target_device} not found in JSON.")
         return
 
     print(f"\n🔧 Injecting failure: {scenario['label']}")
-    print(f"\nBefore:")
-    for key in scenario["changes"]:
-        print(f"  {key}: {target.get(key)}")
-
-    # Apply the failure
+    
+    # Apply changes
     for key, val in scenario["changes"].items():
         target[key] = val
 
-    print(f"\nAfter:")
-    for key in scenario["changes"]:
-        print(f"  {key}: {target.get(key)}")
-
-    # Build the raw error log (what gets stored in DB + sent to GenAI)
+    # Build the error log for AI Analysis
     raw_error_log = {
         "device_name":           target["name"],
         "ip_address":            target["ipAddress"],
         "overallHealth":         target["overallHealth"],
         "reachabilityHealth":    target["reachabilityHealth"],
-        "cpuUtilization":        target["cpuUtilization"],
-        "memoryUtilization":     target["memoryUtilization"],
-        "interfaceLinkErrHealth":target["interfaceLinkErrHealth"],
-        "cpuHealth":             target["cpuHealth"],
-        "memoryUtilizationHealth":target["memoryUtilizationHealth"],
-        "osVersion":             target["osVersion"],
-        "model":                 target["model"],
+        "cpuUtilization":        target.get("cpuUtilization", 26.0),
+        "memoryUtilization":     target.get("memoryUtilization", 67.0),
+        "cpuHealth":             target.get("cpuHealth", 100),
+        "osVersion":             target.get("osVersion", "17.12.1prd9"),
         "timestamp":             datetime.utcnow().isoformat()
     }
 
-    # Save ticket to DB
+    # Database operations
     init_db()
     ticket_id, created_at = open_ticket(
         target["name"],
@@ -148,20 +150,17 @@ def main():
     )
 
     print(f"\n{'='*55}")
-    print(f"  🎫 TICKET CREATED")
-    print(f"{'='*55}")
-    print(f"  Ticket ID  : #{ticket_id}")
-    print(f"  Device     : {target['name']} ({target['ipAddress']})")
-    print(f"  Created At : {created_at}")
-    print(f"  Status     : OPEN")
-    print(f"\n  Raw error log saved to incidents.db")
+    print(f"   🎫 TICKET CREATED: #{ticket_id}")
+    print(f"   STATE: {target['name']} -> CRITICAL")
     print(f"{'='*55}\n")
 
-    # Save modified JSON for inspection
+    # Save for Dashboard
     with open("device_health_simulated.json", "w") as f:
         json.dump(data, f, indent=4)
-    print(f"  Modified device data saved → device_health_simulated.json")
-    print(f"\n  ✅ Ready for GenAI + Webhook stages!\n")
+    
+    print(f"   ✅ Logged to incidents.db")
+    print(f"   ✅ Broadcast to device_health_simulated.json")
+    print(f"\n   Ready for next pipeline stage.\n")
 
 if __name__ == "__main__":
     main()

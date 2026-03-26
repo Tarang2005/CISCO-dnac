@@ -1,16 +1,15 @@
 import json
 import os
+import sqlite3  # Added this to talk to your database
 from openai import OpenAI
 from dotenv import load_dotenv
 
 # ─── CONFIG ───────────────────────────────────────────────────────────────────
-# Load environment variables from the .env file
 load_dotenv()
 
 # Initialize the client to use Groq's ultra-fast LPU network
-# It will pull the GROQ_API_KEY from your .env file automatically
 client = OpenAI(
-    api_key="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",
+    api_key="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", # Put your key here or keep it in .env
     base_url="https://api.groq.com/openai/v1" 
 )
 
@@ -39,14 +38,13 @@ def analyze_ticket(raw_error_log: dict) -> str:
     prompt = build_prompt(raw_error_log)
     
     try:
-        # Using Llama 3 (8 Billion parameters) - it is incredibly fast and completely free on Groq
         response = client.chat.completions.create(
             model="llama-3.1-8b-instant", 
             messages=[
                 {"role": "system", "content": "You are a precise and analytical network engineering AI."},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.1, # Kept very low for factual, deterministic log parsing
+            temperature=0.1, 
             max_tokens=300   
         )
         
@@ -56,22 +54,47 @@ def analyze_ticket(raw_error_log: dict) -> str:
     except Exception as e:
         return f"Error processing telemetry: {e}"
 
-# ─── TEST EXECUTION ───────────────────────────────────────────────────────────
+# ─── DATABASE EXECUTION ───────────────────────────────────────────────────────
 if __name__ == "__main__":
-    # A mock log to test the pipeline before connecting it back to your SQLite DB
-    sample_log = {
-        "timestamp": "2026-03-23T21:05:00Z",
-        "device": "sw2",
-        "ip": "10.10.20.176",
-        "interface": "GigabitEthernet0/1",
-        "error_code": "OSPF-5-ADJCHG",
-        "message": "Process 1, Nbr 10.10.20.177 from FULL to DOWN, Neighbor Down: Dead timer expired"
-    }
-    
-    print("\n  Sending telemetry to Groq (Llama 3)...")
-    print("─"*55)
-    
-    result = analyze_ticket(sample_log)
-    
-    print(f"\n{result}\n")
-    print("─"*55)
+    # 1. Connect to your database
+    conn = sqlite3.connect('incidents.db')
+    cursor = conn.cursor()
+
+    # 2. Get the LATEST ticket that hasn't been analyzed yet (Order by ID Descending)
+    cursor.execute("""
+        SELECT ticket_id, device_name, raw_error_log 
+        FROM incidents 
+        WHERE ai_root_cause IS NULL 
+        ORDER BY ticket_id DESC 
+        LIMIT 1
+    """)
+    ticket = cursor.fetchone()
+
+    if ticket:
+        ticket_id, device_name, raw_log_json = ticket
+        
+        # Convert the string from the DB back into a Python dictionary
+        try:
+            raw_error_log = json.loads(raw_log_json)
+        except json.JSONDecodeError:
+            print(f"❌ Error: Ticket #{ticket_id} has invalid JSON data.")
+            conn.close()
+            exit()
+
+        print(f"\n[S.I.C.R.O] Analyzing Ticket #{ticket_id} for {device_name}...")
+        print("─"*55)
+
+        # 3. Run the AI analysis
+        ai_explanation = analyze_ticket(raw_error_log)
+        print(ai_explanation)
+
+        # 4. SAVE the explanation back to the database
+        cursor.execute("UPDATE incidents SET ai_root_cause = ? WHERE ticket_id = ?", (ai_explanation, ticket_id))
+        conn.commit()
+        
+        print("─"*55)
+        print(f"✅ Analysis saved to DB for Ticket #{ticket_id}")
+    else:
+        print("\n[S.I.C.R.O] No new tickets found needing analysis.")
+
+    conn.close()
