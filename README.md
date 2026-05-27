@@ -177,4 +177,5 @@ python poller.py
 
 ## License
 
-This project was built as a minor academic project at SRMIST. No license is currently specified — contact the authors before reuse.
+This project is licensed under the [GNU General Public License v3.0](LICENSE).  
+See the LICENSE file for details.
