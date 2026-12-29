@@ -1,0 +1,36 @@
+# Containerlab topology for Intelli-Net's owned Fault-Injection Lab (WSL2 / Linux).
+# Compatible with Cisco IOL / Catalyst 8000v / IOSv vrnetlab images matching lab/inventory.json.
+name: intellinet-lab
+
+mgmt:
+  network: intellinet_mgmt
+  ipv4-subnet: 172.20.20.0/24
+
+topology:
+  nodes:
+    dist1:
+      kind: cisco_iol
+      image: vrnetlab/cisco_iol:L2-17.12
+      mgmt-ipv4: 172.20.20.10
+    sw1:
+      kind: cisco_iol
+      image: vrnetlab/cisco_iol:L2-17.12
+      mgmt-ipv4: 172.20.20.11
+    sw2:
+      kind: cisco_iol
+      image: vrnetlab/cisco_iol:L2-17.12
+      mgmt-ipv4: 172.20.20.12
+    sw3:
+      kind: cisco_iol
+      image: vrnetlab/cisco_iol:L2-17.12
+      mgmt-ipv4: 172.20.20.13
+    sw4:
+      kind: cisco_iol
+      image: vrnetlab/cisco_iol:L2-17.12
+      mgmt-ipv4: 172.20.20.14
+
+  links:
+    - endpoints: ["sw1:eth1", "dist1:eth1"]
+    - endpoints: ["sw2:eth1", "dist1:eth2"]
+    - endpoints: ["sw3:eth1", "dist1:eth3"]
+    - endpoints: ["sw4:eth1", "dist1:eth4"]

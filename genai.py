@@ -2,6 +2,7 @@ import json
 import os
 import sqlite3  # Added this to talk to your database
 from openai import OpenAI
+from intellinet.validation import redact
 from dotenv import load_dotenv
 
 # ─── CONFIG ───────────────────────────────────────────────────────────────────
@@ -9,7 +10,7 @@ load_dotenv()
 
 # Initialize the client to use Groq's ultra-fast LPU network
 client = OpenAI(
-    api_key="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", # Put your key here or keep it in .env
+    api_key=os.getenv("GROQ_API_KEY", ""),  # secret lives in .env only
     base_url="https://api.groq.com/openai/v1" 
 )
 
@@ -49,10 +50,10 @@ def analyze_ticket(raw_error_log: dict) -> str:
         )
         
         explanation = response.choices[0].message.content.strip()
-        return explanation
+        return redact(explanation)
 
     except Exception as e:
-        return f"Error processing telemetry: {e}"
+        return f"Error processing telemetry: {type(e).__name__}"
 
 # ─── DATABASE EXECUTION ───────────────────────────────────────────────────────
 if __name__ == "__main__":

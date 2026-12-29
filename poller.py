@@ -3,7 +3,9 @@ import json
 import sqlite3
 import time
 import logging
+import os
 from datetime import datetime
+from dotenv import load_dotenv
 from requests.auth import HTTPBasicAuth
 from requests.packages.urllib3.exceptions import InsecureRequestWarning
 
@@ -11,9 +13,10 @@ from requests.packages.urllib3.exceptions import InsecureRequestWarning
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 # ─── CONFIG ───────────────────────────────────────────────────────────────────
-BASE_URL   = "https://10.10.20.85"
-USERNAME   = "administrator"
-PASSWORD   = "Cisco1234!"
+load_dotenv()
+BASE_URL   = os.getenv("DNAC_BASE_URL", "")
+USERNAME   = os.getenv("DNAC_USERNAME", "")
+PASSWORD   = os.getenv("DNAC_PASSWORD", "")
 POLL_INTERVAL = 300          # seconds (5 minutes)
 HEALTH_THRESHOLD = 30        # devices at or below this score trigger a ticket
 DB_PATH    = "incidents.db"
@@ -104,7 +107,7 @@ def get_token() -> str:
     resp = requests.post(
         f"{BASE_URL}/dna/system/api/v1/auth/token",
         auth=HTTPBasicAuth(USERNAME, PASSWORD),
-        verify=False,
+        verify=True,
         timeout=15
     )
     resp.raise_for_status()
@@ -118,7 +121,7 @@ def fetch_device_health(headers: dict) -> list:
     resp = requests.get(
         f"{BASE_URL}/dna/intent/api/v1/device-health",
         headers=headers,
-        verify=False,
+        verify=True,
         timeout=15
     )
     resp.raise_for_status()
@@ -208,10 +211,10 @@ def main():
         except requests.exceptions.ConnectionError:
             log.error("❌ Cannot reach DNAC — will retry in %ds", POLL_INTERVAL)
         except requests.exceptions.HTTPError as e:
-            log.error("❌ HTTP error: %s", e)
+            log.error("HTTP error: %s", type(e).__name__)
             last_auth = 0   # force re-auth on next cycle
         except Exception as e:
-            log.exception("Unexpected error: %s", e)
+            log.error("Unexpected error: %s", type(e).__name__)
 
         time.sleep(POLL_INTERVAL)
 

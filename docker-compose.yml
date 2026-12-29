@@ -1,0 +1,76 @@
+name: intellinet
+x-app: &app
+  image: intellinet:demo
+  build: .
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  restart: unless-stopped
+  stop_grace_period: 45s
+
+x-environment: &environment
+  TARGET_MODE: sim
+  ENGINE_MODE: closed_loop
+  LLM_PROVIDER: rules
+  DASHBOARD_RUNTIME: service
+  SIM_BASE_URL: http://simulator:8800
+  WRITE_ALLOWLIST: sw1,sw2,sw3,sw4,dist1
+  POLL_INTERVAL_S: "3"
+  VERIFY_WAIT_S: "8"
+  DB_PATH: /data/intellinet.db
+  EVAL_DIR: /data/eval_results
+
+x-health: &health
+  interval: 10s
+  timeout: 8s
+  retries: 4
+  start_period: 30s
+
+services:
+  database:
+    <<: *app
+    restart: "no"
+    environment: *environment
+    volumes: ["state:/data"]
+    command: ["python", "-m", "intellinet.ops", "init-db"]
+    healthcheck:
+      disable: true
+
+  simulator:
+    <<: *app
+    environment:
+      SIM_HOST: 0.0.0.0
+    command: ["python", "-m", "intellinet.sim.server"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-m", "intellinet.ops", "health", "simulator"]
+
+  engine:
+    <<: *app
+    environment: *environment
+    volumes: ["state:/data"]
+    depends_on:
+      database:
+        condition: service_completed_successfully
+      simulator:
+        condition: service_healthy
+    command: ["python", "-m", "intellinet.engine"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-m", "intellinet.ops", "health", "engine"]
+
+  dashboard:
+    <<: *app
+    environment: *environment
+    volumes: ["state:/data"]
+    depends_on:
+      engine:
+        condition: service_healthy
+    ports: ["127.0.0.1:8501:8501"]
+    command: ["python", "-m", "streamlit", "run", "dashboard.py", "--server.address=0.0.0.0", "--server.headless=true"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-m", "intellinet.ops", "health", "dashboard"]
+
+volumes:
+  state:

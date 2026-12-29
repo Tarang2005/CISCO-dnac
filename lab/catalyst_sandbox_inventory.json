@@ -1,0 +1,41 @@
+{
+  "devices": [
+    {
+      "name": "sw1",
+      "uuid": "bfea531c-f8ff-476f-91c7-def7953b7706",
+      "ip": "10.10.20.175",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    },
+    {
+      "name": "sw2",
+      "uuid": "c6cd2772-05e7-41b0-b5cc-e7d1a3a86fc8",
+      "ip": "10.10.20.176",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    },
+    {
+      "name": "sw3",
+      "uuid": "322e2706-3c57-45fb-bb2d-ce91db3e38a6",
+      "ip": "10.10.20.177",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    },
+    {
+      "name": "sw4",
+      "uuid": "19423f63-ee4f-44dc-bbf6-240586297ed2",
+      "ip": "10.10.20.178",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    }
+  ],
+  "links": []
+}

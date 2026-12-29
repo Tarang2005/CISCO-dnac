@@ -1,0 +1,83 @@
+{
+  "devices": [
+    {
+      "name": "dist1",
+      "uuid": "lab-dist1",
+      "ip": "172.20.20.10",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "DISTRIBUTION",
+      "platform": "C9KV-UADP-8P"
+    },
+    {
+      "name": "sw1",
+      "uuid": "lab-sw1",
+      "ip": "172.20.20.11",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    },
+    {
+      "name": "sw2",
+      "uuid": "lab-sw2",
+      "ip": "172.20.20.12",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    },
+    {
+      "name": "sw3",
+      "uuid": "lab-sw3",
+      "ip": "172.20.20.13",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    },
+    {
+      "name": "sw4",
+      "uuid": "lab-sw4",
+      "ip": "172.20.20.14",
+      "ssh_port": 22,
+      "device_type": "cisco_ios",
+      "role": "ACCESS",
+      "platform": "C9KV-UADP-8P"
+    }
+  ],
+  "links": [
+    {
+      "id": "link-sw1-dist1",
+      "source": "lab-sw1",
+      "target": "lab-dist1",
+      "startPortName": "GigabitEthernet1/0/1",
+      "endPortName": "GigabitEthernet1/0/1",
+      "linkStatus": "up"
+    },
+    {
+      "id": "link-sw2-dist1",
+      "source": "lab-sw2",
+      "target": "lab-dist1",
+      "startPortName": "GigabitEthernet1/0/1",
+      "endPortName": "GigabitEthernet1/0/2",
+      "linkStatus": "up"
+    },
+    {
+      "id": "link-sw3-dist1",
+      "source": "lab-sw3",
+      "target": "lab-dist1",
+      "startPortName": "GigabitEthernet1/0/1",
+      "endPortName": "GigabitEthernet1/0/3",
+      "linkStatus": "up"
+    },
+    {
+      "id": "link-sw4-dist1",
+      "source": "lab-sw4",
+      "target": "lab-dist1",
+      "startPortName": "GigabitEthernet1/0/1",
+      "endPortName": "GigabitEthernet1/0/4",
+      "linkStatus": "up"
+    }
+  ]
+}

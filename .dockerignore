@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!dashboard.py
+!intellinet/
+!intellinet/**/*.py
+!intellinet/*.py
+!.streamlit/
+!.streamlit/config.toml
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.db*

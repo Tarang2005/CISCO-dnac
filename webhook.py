@@ -1,9 +1,12 @@
 import sqlite3
 import requests
 import json
+import os
+from dotenv import load_dotenv
 
-# Your Discord Webhook URL
-WEBHOOK_URL = "https://discord.com/api/webhooks/1486762440199901434/xevZJtrLBLBiy_xfawtS9kNfsuK09TpqAfzVqNFZg8X9kMqZhJ3XYTA4Z4K4XM9Pt-KQ"
+load_dotenv()
+# Discord Webhook URL comes from .env (never hardcode it)
+WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
 
 def send_alert():
     conn = sqlite3.connect('incidents.db')
@@ -37,11 +40,15 @@ def send_alert():
         )
     }
 
-    response = requests.post(WEBHOOK_URL, json=payload)
+    try:
+        response = requests.post(WEBHOOK_URL, json=payload, timeout=10)
+    except requests.RequestException:
+        print("Webhook unavailable. Check the private configuration and connectivity.")
+        return
     if response.status_code in [200, 204]:
         print(f"✅ Alert for Ticket #{tid} sent successfully to Discord!")
     else:
-        print(f"❌ Failed to send alert: {response.text}")
+        print(f"❌ Failed to send alert: {response.status_code}")
 
 if __name__ == "__main__":
     send_alert()
