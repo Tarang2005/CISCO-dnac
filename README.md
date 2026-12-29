@@ -4,7 +4,7 @@ Intelli-Net is a single-engine academic prototype for diagnosing network faults 
 
 **Evidence boundary** — Tests cover simulation, simulated HTTP services and fake SSH sessions. No physical Cisco device, live DNA Center, production LLM or live Discord workspace was validated. The results below describe the supplied scenarios only.
 
-[Panel walkthrough](PANEL_DEMO.md) · [Panel FAQ](PANEL_FAQ.md) · [LLM contract](LLM_INTEGRATION.md) · [Gap analysis and validation log](GAP_REPORT.md)
+[Full Technical Documentation](DOCUMENTATION.md) · [Panel walkthrough](PANEL_DEMO.md) · [Panel FAQ](PANEL_FAQ.md) · [LLM contract](LLM_INTEGRATION.md) · [Gap analysis and validation log](GAP_REPORT.md)
 
 ## Start the demo in PowerShell
 
